@@ -18,6 +18,10 @@ without changing the public API.
    - The member cache keeps a trove hash map (it can grow with chunking), created with a small capacity.
    - `keySet()` and `valueCollection()` return snapshots instead of live views (nothing in JDA relies on live views).
 2. Cache views share one zero-length array per element type instead of allocating one per view.
+3. **Edits carry the default mention policy**: a `MessageEditData` that sets content or components always
+   serializes `allowed_mentions` (upstream only does when it was set explicitly). With
+   `MessageRequest.setDefaultMentions(none)`, the first edit of a deferred reply can no longer ping
+   `@everyone`, roles or users that were not whitelisted (`MessageEditBuilderTest#testTextEditCarriesDefaultMentions`).
 
 Measured on JDK 25 (1M maps, container overhead only):
 
