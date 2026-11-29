@@ -32,6 +32,7 @@ import java.util.*;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -42,11 +43,15 @@ public class ChannelCacheViewImpl<T extends Channel> extends ReadWriteLockCache<
     protected final EnumMap<ChannelType, TLongObjectMap<T>> caches = new EnumMap<>(ChannelType.class);
 
     public ChannelCacheViewImpl(Class<T> type) {
+        this(type, TLongObjectHashMap::new);
+    }
+
+    public ChannelCacheViewImpl(Class<T> type, Supplier<TLongObjectMap<T>> mapFactory) {
         for (ChannelType channelType : ChannelType.values()) {
             channelType = normalizeKey(channelType);
             Class<? extends Channel> clazz = channelType.getInterface();
             if (channelType != ChannelType.UNKNOWN && type.isAssignableFrom(clazz)) {
-                caches.put(channelType, new TLongObjectHashMap<>());
+                caches.put(channelType, mapFactory.get());
             }
         }
     }

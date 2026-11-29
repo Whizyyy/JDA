@@ -16,6 +16,7 @@
 
 package net.dv8tion.jda.internal.utils.cache;
 
+import gnu.trove.map.TLongObjectMap;
 import net.dv8tion.jda.api.entities.channel.Channel;
 import net.dv8tion.jda.api.utils.cache.SortedChannelCacheView;
 import net.dv8tion.jda.internal.utils.Checks;
@@ -24,6 +25,7 @@ import net.dv8tion.jda.internal.utils.UnlockHook;
 
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -33,6 +35,10 @@ public class SortedChannelCacheViewImpl<T extends Channel & Comparable<? super T
         implements SortedChannelCacheView<T> {
     public SortedChannelCacheViewImpl(Class<T> type) {
         super(type);
+    }
+
+    public SortedChannelCacheViewImpl(Class<T> type, Supplier<TLongObjectMap<T>> mapFactory) {
+        super(type, mapFactory);
     }
 
     @Nonnull

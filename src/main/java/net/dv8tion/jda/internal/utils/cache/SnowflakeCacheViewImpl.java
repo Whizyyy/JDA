@@ -16,6 +16,7 @@
 
 package net.dv8tion.jda.internal.utils.cache;
 
+import gnu.trove.map.TLongObjectMap;
 import net.dv8tion.jda.api.entities.ISnowflake;
 import net.dv8tion.jda.api.utils.cache.SnowflakeCacheView;
 
@@ -25,6 +26,10 @@ public class SnowflakeCacheViewImpl<T extends ISnowflake> extends AbstractCacheV
         implements SnowflakeCacheView<T> {
     public SnowflakeCacheViewImpl(Class<T> type, Function<T, String> nameMapper) {
         super(type, nameMapper);
+    }
+
+    public SnowflakeCacheViewImpl(Class<T> type, Function<T, String> nameMapper, TLongObjectMap<T> elements) {
+        super(type, nameMapper, elements);
     }
 
     @Override

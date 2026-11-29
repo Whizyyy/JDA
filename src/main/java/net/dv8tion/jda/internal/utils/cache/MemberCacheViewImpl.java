@@ -16,6 +16,7 @@
 
 package net.dv8tion.jda.internal.utils.cache;
 
+import gnu.trove.map.TLongObjectMap;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Role;
 import net.dv8tion.jda.api.utils.cache.MemberCacheView;
@@ -30,6 +31,10 @@ import javax.annotation.Nullable;
 public class MemberCacheViewImpl extends SnowflakeCacheViewImpl<Member> implements MemberCacheView {
     public MemberCacheViewImpl() {
         super(Member.class, Member::getEffectiveName);
+    }
+
+    public MemberCacheViewImpl(TLongObjectMap<Member> elements) {
+        super(Member.class, Member::getEffectiveName, elements);
     }
 
     @Override

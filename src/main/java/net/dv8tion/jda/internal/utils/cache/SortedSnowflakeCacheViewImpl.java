@@ -16,6 +16,7 @@
 
 package net.dv8tion.jda.internal.utils.cache;
 
+import gnu.trove.map.TLongObjectMap;
 import net.dv8tion.jda.api.entities.ISnowflake;
 import net.dv8tion.jda.api.utils.cache.SortedSnowflakeCacheView;
 import net.dv8tion.jda.internal.utils.UnlockHook;
@@ -41,6 +42,12 @@ public class SortedSnowflakeCacheViewImpl<T extends ISnowflake & Comparable<? su
 
     public SortedSnowflakeCacheViewImpl(Class<T> type, Function<T, String> nameMapper, Comparator<T> comparator) {
         super(type, nameMapper);
+        this.comparator = comparator;
+    }
+
+    public SortedSnowflakeCacheViewImpl(
+            Class<T> type, Function<T, String> nameMapper, Comparator<T> comparator, TLongObjectMap<T> elements) {
+        super(type, nameMapper, elements);
         this.comparator = comparator;
     }
 

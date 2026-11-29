@@ -38,16 +38,29 @@ import java.util.stream.StreamSupport;
 import javax.annotation.Nonnull;
 
 public abstract class AbstractCacheView<T> extends ReadWriteLockCache<T> implements CacheView<T> {
-    protected final TLongObjectMap<T> elements = new TLongObjectHashMap<>();
+    // Zero-length arrays are immutable, one per element type is enough for every cache view
+    private static final ClassValue<Object[]> EMPTY_ARRAYS = new ClassValue<Object[]>() {
+        @Override
+        protected Object[] computeValue(Class<?> type) {
+            return (Object[]) Array.newInstance(type, 0);
+        }
+    };
+
+    protected final TLongObjectMap<T> elements;
     protected final T[] emptyArray;
     protected final Function<T, String> nameMapper;
     protected final Class<T> type;
 
-    @SuppressWarnings("unchecked")
     protected AbstractCacheView(Class<T> type, Function<T, String> nameMapper) {
+        this(type, nameMapper, new TLongObjectHashMap<>());
+    }
+
+    @SuppressWarnings("unchecked")
+    protected AbstractCacheView(Class<T> type, Function<T, String> nameMapper, TLongObjectMap<T> elements) {
         this.nameMapper = nameMapper;
         this.type = type;
-        this.emptyArray = (T[]) Array.newInstance(type, 0);
+        this.elements = elements;
+        this.emptyArray = (T[]) EMPTY_ARRAYS.get(type);
     }
 
     public void clear() {

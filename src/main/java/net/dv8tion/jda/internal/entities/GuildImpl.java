@@ -106,22 +106,25 @@ public class GuildImpl implements Guild {
     private final long id;
     private final JDAImpl api;
 
+    // The per-guild caches are small and rarely written, they use compact copy-on-write maps
+    // instead of pre-sized hash maps (a big win with hundreds of thousands of guilds).
+    // The member cache keeps a hash map since it can grow large with chunking.
     private final SortedSnowflakeCacheViewImpl<ScheduledEvent> scheduledEventCache = new SortedSnowflakeCacheViewImpl<>(
-            ScheduledEvent.class, ScheduledEvent::getName, Comparator.naturalOrder());
+            ScheduledEvent.class, ScheduledEvent::getName, Comparator.naturalOrder(), new SnowflakeArrayMap<>());
     private final SortedChannelCacheViewImpl<GuildChannel> channelCache =
-            new SortedChannelCacheViewImpl<>(GuildChannel.class);
-    private final SortedSnowflakeCacheViewImpl<Role> roleCache =
-            new SortedSnowflakeCacheViewImpl<>(Role.class, Role::getName, Comparator.reverseOrder());
+            new SortedChannelCacheViewImpl<>(GuildChannel.class, SnowflakeArrayMap::new);
+    private final SortedSnowflakeCacheViewImpl<Role> roleCache = new SortedSnowflakeCacheViewImpl<>(
+            Role.class, Role::getName, Comparator.reverseOrder(), new SnowflakeArrayMap<>());
     private final SnowflakeCacheViewImpl<RichCustomEmoji> emojicache =
-            new SnowflakeCacheViewImpl<>(RichCustomEmoji.class, RichCustomEmoji::getName);
+            new SnowflakeCacheViewImpl<>(RichCustomEmoji.class, RichCustomEmoji::getName, new SnowflakeArrayMap<>());
     private final SnowflakeCacheViewImpl<GuildSticker> stickerCache =
-            new SnowflakeCacheViewImpl<>(GuildSticker.class, GuildSticker::getName);
+            new SnowflakeCacheViewImpl<>(GuildSticker.class, GuildSticker::getName, new SnowflakeArrayMap<>());
     private final SnowflakeCacheViewImpl<SoundboardSound> soundboardCache =
-            new SnowflakeCacheViewImpl<>(SoundboardSound.class, SoundboardSound::getName);
-    private final MemberCacheViewImpl memberCache = new MemberCacheViewImpl();
+            new SnowflakeCacheViewImpl<>(SoundboardSound.class, SoundboardSound::getName, new SnowflakeArrayMap<>());
+    private final MemberCacheViewImpl memberCache = new MemberCacheViewImpl(new TLongObjectHashMap<>(1));
     private final CacheView.SimpleCacheView<MemberPresenceImpl> memberPresences;
     private final SnowflakeCacheViewImpl<GuildVoiceStateImpl> voiceStateCache = new SnowflakeCacheViewImpl<>(
-            GuildVoiceStateImpl.class, state -> state.getMember().getEffectiveName());
+            GuildVoiceStateImpl.class, state -> state.getMember().getEffectiveName(), new SnowflakeArrayMap<>());
 
     private CompletableFuture<Void> pendingRequestToSpeak;
 
