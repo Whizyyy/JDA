@@ -60,7 +60,7 @@ val exampleJavaVersion = JavaLanguageVersion.of(25)
 val libraryJavaVersion = JavaLanguageVersion.of(8)
 
 projectEnvironment {
-    version = Version(major = "6", minor = "7", revision = "0", classifier = null)
+    version = Version(major = "6", minor = "7", revision = "0", classifier = "apollo.1")
 }
 
 artifactFilters {
@@ -118,12 +118,8 @@ idea {
     }
 }
 
-// Use normal version string for new releases and commitHash for other builds
-if (projectEnvironment.canPublish) {
-    project.version = projectEnvironment.version.get().toString()
-} else {
-    project.version = "${projectEnvironment.version.get()}_${projectEnvironment.commitHash}"
-}
+// Apollo fork: always use the plain version string, the artifacts are published to the WHZY Nexus
+project.version = projectEnvironment.version.get().toString()
 
 project.group = "net.dv8tion"
 
@@ -653,6 +649,16 @@ val gpgPassphrase: String? = System.getenv("GPG_PASSPHRASE")?.takeIf { it.isNotB
 val stagingDirectory = layout.buildDirectory.dir("staging-deploy").get()
 
 publishing {
+    repositories {
+        maven {
+            name = "WhzyNexus"
+            url = uri("https://nexus.itranslator.app/repository/maven-releases/")
+            credentials {
+                username = findProperty("whzyNexusUser") as String? ?: System.getenv("WHZY_NEXUS_USER")
+                password = findProperty("whzyNexusPassword") as String? ?: System.getenv("WHZY_NEXUS_PASSWORD")
+            }
+        }
+    }
     publications {
         register<MavenPublication>("Release") {
             from(components["java"])
