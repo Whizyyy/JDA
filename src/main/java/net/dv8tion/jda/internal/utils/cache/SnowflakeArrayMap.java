@@ -27,6 +27,7 @@ import gnu.trove.set.hash.TLongHashSet;
 import net.dv8tion.jda.api.entities.ISnowflake;
 
 import java.util.*;
+import java.util.function.Predicate;
 
 /**
  * Memory compact {@link TLongObjectMap} for values keyed by their own {@link ISnowflake#getIdLong() id}.
@@ -39,8 +40,9 @@ import java.util.*;
  * roles or channels of a guild). Reads never lock and always see a consistent snapshot, writes are
  * serialized. It is not suited to large maps that are written often, since every write copies the array.
  *
- * <p>Unlike the trove implementation, {@link #keySet()} and {@link #valueCollection()} return snapshots
- * instead of live views.
+ * <p>Unlike the trove implementation, {@link #keySet()} returns a snapshot instead of a live view, and
+ * {@link #valueCollection()} iterates a snapshot whose removals ({@code remove}, {@code removeIf},
+ * {@code Iterator.remove}) write through to the map, as JDA uncaches channels with {@code removeIf}.
  *
  * @param <V> the type of the values, which must be keyed by their own id
  */
@@ -174,9 +176,8 @@ public class SnowflakeArrayMap<V extends ISnowflake> implements TLongObjectMap<V
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public Collection<V> valueCollection() {
-        return Collections.unmodifiableList(Arrays.asList((V[]) values.clone()));
+        return new ValueView(values);
     }
 
     @Override
@@ -361,6 +362,47 @@ public class SnowflakeArrayMap<V extends ISnowflake> implements TLongObjectMap<V
             }
         }
         return -(low + 1);
+    }
+
+    private final class ValueView extends AbstractCollection<V> {
+        private final ISnowflake[] snapshot;
+
+        private ValueView(ISnowflake[] snapshot) {
+            this.snapshot = snapshot;
+        }
+
+        @Override
+        public Iterator<V> iterator() {
+            SnapshotIterator iterator = new SnapshotIterator(snapshot);
+            return new Iterator<V>() {
+                @Override
+                public boolean hasNext() {
+                    return iterator.hasNext();
+                }
+
+                @Override
+                public V next() {
+                    iterator.advance();
+                    return iterator.value();
+                }
+
+                @Override
+                public void remove() {
+                    iterator.remove();
+                }
+            };
+        }
+
+        @Override
+        public int size() {
+            return snapshot.length;
+        }
+
+        @Override
+        public boolean removeIf(Predicate<? super V> filter) {
+            Objects.requireNonNull(filter, "filter");
+            return retainEntries((key, value) -> !filter.test(value));
+        }
     }
 
     private class SnapshotIterator implements TLongObjectIterator<V> {

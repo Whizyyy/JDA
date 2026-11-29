@@ -24,6 +24,7 @@ import net.dv8tion.jda.internal.utils.cache.SnowflakeArrayMap;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.CountDownLatch;
@@ -121,6 +122,24 @@ class SnowflakeArrayMapTest {
             }
         }
         assertThat(map.keys()).containsExactly(1L, 3L);
+    }
+
+    @Test
+    void testValueCollectionRemovalsWriteThrough() {
+        SnowflakeArrayMap<Entry> map = new SnowflakeArrayMap<>();
+        for (long id = 1; id <= 6; id++) {
+            map.put(id, new Entry(id, "value" + id));
+        }
+
+        assertThat(map.valueCollection().removeIf(entry -> entry.id % 2 == 0)).isTrue();
+        assertThat(map.keys()).containsExactly(1L, 3L, 5L);
+        assertThat(map.valueCollection().removeIf(entry -> entry.id > 10)).isFalse();
+
+        assertThat(map.valueCollection().remove(map.get(3L))).isTrue();
+        Iterator<Entry> iterator = map.valueCollection().iterator();
+        iterator.next();
+        iterator.remove();
+        assertThat(map.keys()).containsExactly(5L);
     }
 
     @Test

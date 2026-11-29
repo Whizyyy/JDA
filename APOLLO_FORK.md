@@ -16,7 +16,12 @@ without changing the public API.
    - Used for the per-guild caches: roles, channels (one map per channel type), emojis, stickers,
      soundboard sounds, scheduled events, voice states.
    - The member cache keeps a trove hash map (it can grow with chunking), created with a small capacity.
-   - `keySet()` and `valueCollection()` return snapshots instead of live views (nothing in JDA relies on live views).
+   - `keySet()` returns a snapshot. `valueCollection()` iterates a snapshot, but its removals (`remove`, `removeIf`,
+     `Iterator.remove`) write through to the map: `ChannelCacheViewImpl` uncaches a deleted channel or thread with
+     `valueCollection().removeIf`. apollo.1 and apollo.2 returned an unmodifiable snapshot, so every `CHANNEL_DELETE`
+     and `THREAD_DELETE` failed with `UnsupportedOperationException` and left the channel cached (fixed in apollo.3,
+     `ChannelCacheViewTest#testRemoveIfOnCompactMaps`). When rebasing, grep for writes through `valueCollection()`
+     and `keySet()` on these maps.
 2. Cache views share one zero-length array per element type instead of allocating one per view.
 3. **Edits carry the default mention policy**: a `MessageEditData` that sets content or components always
    serializes `allowed_mentions` (upstream only does when it was set explicitly). With

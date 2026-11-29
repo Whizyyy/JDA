@@ -17,16 +17,20 @@
 package net.dv8tion.jda.test.cacheview;
 
 import net.dv8tion.jda.api.entities.channel.Channel;
+import net.dv8tion.jda.api.entities.channel.ChannelType;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import net.dv8tion.jda.internal.entities.channel.concrete.TextChannelImpl;
 import net.dv8tion.jda.internal.utils.cache.ChannelCacheViewImpl;
+import net.dv8tion.jda.internal.utils.cache.SnowflakeArrayMap;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static net.dv8tion.jda.test.ChecksHelper.assertChecks;
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class ChannelCacheViewTest {
     @ValueSource(
@@ -51,6 +55,27 @@ class ChannelCacheViewTest {
 
         assertThatThrownBy(() -> cache.ofType((Class<Channel>) interfaceType).getElementById(0L))
                 .hasMessage(String.format("Type %s is not a valid channel interface", interfaceType.getSimpleName()));
+    }
+
+    @Test
+    void testRemoveIfOnCompactMaps() {
+        // Guild channel caches use SnowflakeArrayMap in the Apollo fork, and a CHANNEL_DELETE uncaches through
+        // removeIf.
+        ChannelCacheViewImpl<Channel> cache = new ChannelCacheViewImpl<>(Channel.class, SnowflakeArrayMap::new);
+        TextChannel kept = textChannel(2L);
+        cache.put(textChannel(1L));
+        cache.put(kept);
+
+        cache.removeIf(Channel.class, channel -> channel.getIdLong() == 1L);
+
+        assertThat(cache.asList()).containsExactly(kept);
+    }
+
+    private static TextChannel textChannel(long id) {
+        TextChannel channel = mock(TextChannel.class);
+        when(channel.getIdLong()).thenReturn(id);
+        when(channel.getType()).thenReturn(ChannelType.TEXT);
+        return channel;
     }
 
     @Test
