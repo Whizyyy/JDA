@@ -21,10 +21,8 @@ import net.dv8tion.jda.api.components.Component;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.MessageType;
-import net.dv8tion.jda.api.utils.data.DataObject;
 import net.dv8tion.jda.api.utils.messages.MessageEditBuilder;
 import net.dv8tion.jda.api.utils.messages.MessageEditData;
-import net.dv8tion.jda.api.utils.messages.MessageRequest;
 import net.dv8tion.jda.test.AbstractSnapshotTest;
 import net.dv8tion.jda.test.Resources;
 import net.dv8tion.jda.test.components.ComponentTestData;
@@ -33,7 +31,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.Set;
 
 import static net.dv8tion.jda.test.util.MockitoVerifyUtils.*;
@@ -79,24 +76,6 @@ public class MessageEditBuilderTest extends AbstractSnapshotTest {
 
         try (MessageEditData data = builder.build()) {
             assertWithSnapshot(data);
-        }
-    }
-
-    @Test
-    void testTextEditCarriesDefaultMentions() {
-        MessageRequest.setDefaultMentions(EnumSet.noneOf(Message.MentionType.class));
-        try (MessageEditData content =
-                        new MessageEditBuilder().setContent("@everyone").build();
-                MessageEditData embeds = new MessageEditBuilder()
-                        .setEmbeds(new EmbedBuilder().setDescription("embed").build())
-                        .build()) {
-            DataObject json = content.toData();
-            assertThat(json.hasKey("allowed_mentions")).isTrue();
-            assertThat(json.getObject("allowed_mentions").getArray("parse").isEmpty())
-                    .isTrue();
-            assertThat(embeds.toData().hasKey("allowed_mentions")).isFalse();
-        } finally {
-            MessageRequest.setDefaultMentions(null);
         }
     }
 

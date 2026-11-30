@@ -17,16 +17,14 @@ without changing the public API.
      soundboard sounds, scheduled events, voice states.
    - The member cache keeps a trove hash map (it can grow with chunking), created with a small capacity.
    - `keySet()` returns a snapshot. `valueCollection()` iterates a snapshot, but its removals (`remove`, `removeIf`,
-     `Iterator.remove`) write through to the map: `ChannelCacheViewImpl` uncaches a deleted channel or thread with
-     `valueCollection().removeIf`. apollo.1 and apollo.2 returned an unmodifiable snapshot, so every `CHANNEL_DELETE`
-     and `THREAD_DELETE` failed with `UnsupportedOperationException` and left the channel cached (fixed in apollo.3,
-     `ChannelCacheViewTest#testRemoveIfOnCompactMaps`). When rebasing, grep for writes through `valueCollection()`
+     `Iterator.remove`) write through to the map: `GuildImpl#uncacheChannel` removes the threads of a deleted channel
+     with `ChannelCacheViewImpl#removeIf`, which calls `valueCollection().removeIf`. apollo.1 and apollo.2 returned an
+     unmodifiable snapshot, so the `CHANNEL_DELETE` of every channel that can hold threads (text, news, forum, media)
+     failed with `UnsupportedOperationException`: the channel itself was uncached, but its threads stayed cached and
+     `ChannelDeleteEvent` was not fired. `THREAD_DELETE` removes by id and was not affected. Fixed in apollo.3
+     (`ChannelCacheViewTest#testRemoveIfOnCompactMaps`). When rebasing, grep for writes through `valueCollection()`
      and `keySet()` on these maps.
 2. Cache views share one zero-length array per element type instead of allocating one per view.
-3. **Edits carry the default mention policy**: a `MessageEditData` that sets content or components always
-   serializes `allowed_mentions` (upstream only does when it was set explicitly). With
-   `MessageRequest.setDefaultMentions(none)`, the first edit of a deferred reply can no longer ping
-   `@everyone`, roles or users that were not whitelisted (`MessageEditBuilderTest#testTextEditCarriesDefaultMentions`).
 
 Measured on JDK 25 (1M maps, container overhead only):
 

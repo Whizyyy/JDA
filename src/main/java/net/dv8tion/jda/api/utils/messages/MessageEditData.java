@@ -325,10 +325,7 @@ public class MessageEditData implements MessageData, AutoCloseable, Serializable
         if (isSet(COMPONENTS)) {
             json.put("components", DataArray.fromCollection(components));
         }
-        // Apollo fork: an edit that carries text also carries the default mention policy, as a message creation does.
-        // Upstream only sends allowed_mentions when set explicitly, so the first edit of a deferred reply parsed every
-        // mention.
-        if (isSet(MENTIONS) || isSet(CONTENT) || isSet(COMPONENTS)) {
+        if (isSet(MENTIONS)) {
             json.put("allowed_mentions", mentions);
         }
         if (isSet(FLAGS)) {
